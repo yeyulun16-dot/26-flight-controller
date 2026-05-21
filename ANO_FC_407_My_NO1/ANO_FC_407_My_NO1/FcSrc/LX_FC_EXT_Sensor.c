@@ -28,7 +28,7 @@
 _fc_ext_sensor_st ext_sens;
 
 s16 speed_x_t=0,speed_y_t=0,speed_z_t=0,speed_cnt_t=0;
-u8 Speed_Source= ANO_OF_Speed;//实时速度来源标志位，1为激光雷达，2为光流
+u8 Speed_Source= SLAM_Speed;//实时速度来源标志位，1为激光雷达，2为光流
 char LIDAR_Speed_valid=0;  //雷达速度是否正确的标注
 
 /*     雷达速度获取     */
