@@ -1,0 +1,31 @@
+.vscode/
+
+# Keil/uVision user files
+*.uvguix.*
+*.bak
+
+# Build output directories
+**/build/
+**/Objects/
+**/Listings/
+**/Debug/
+**/Release/
+**/DebugConfig/
+
+# Common embedded build artifacts
+*.o
+*.d
+*.crf
+*.axf
+*.elf
+*.bin
+*.hex
+*.lst
+*.lnp
+*.map
+*.dep
+
+# Logs and temporary files
+JLinkLog*.txt
+*.tmp
+
