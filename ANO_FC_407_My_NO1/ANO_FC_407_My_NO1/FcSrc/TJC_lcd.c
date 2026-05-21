@@ -3,6 +3,7 @@
 #include "Drv_Uart.h"
 #include "User_Task.h"
 #include "AnoDTRasp.h"
+#include "ANO_LX.h"
 #include "Drv_Adc.h"
 #include <stdio.h>
 #include "User_Task.h"
@@ -13,8 +14,8 @@ s16 x_cun=0,y_cun=0,z_cun=0,x_tar_cun=0,y_tar_cun=0,z_tar_cun=0;
 float task_time_s = 0;
 
 /**
-  * @brief ·¢ËÙ¶È¸ø´®¿ÚÆÁ
-  * @Param flag=0Îª·¢ÊµÊ±ËÙ¶È£¬flag=1Îª·¢Ä¿±êËÙ¶È
+  * @brief å‘é€Ÿåº¦ç»™ä¸²å£å±
+  * @Param flag=0ä¸ºå‘å®æ—¶é€Ÿåº¦ï¼Œflag=1ä¸ºå‘ç›®æ ‡é€Ÿåº¦
   * @retval 
   **/
 
@@ -67,7 +68,7 @@ void Send_speed(s16 x,s16 y,s16 z,s16 tar_x,s16 tar_y, s16 tar_z)
 
 
 /**
-  * @brief ´®¿ÚÆÁ½ÓÊÕÒ»Ö¡
+  * @brief ä¸²å£å±æ¥æ”¶ä¸€å¸§
   * @Param 
   * @retval 
   **/
@@ -78,33 +79,33 @@ void MY_TJC_GetOneByte(uint8_t data)
     static u8 rxstate = 0;
     static uint8_t _datatemp2[50];
 
-    if (rxstate == 0 && data == 0xAA)//Ö¡Í·
+    if (rxstate == 0 && data == 0xAA)//å¸§å¤´
     {
         
         rxstate = 1;
         _datatemp2[0] = data;
         _data_cnt = 0;
     }
-    else if (rxstate == 1)//³¤¶È
+    else if (rxstate == 1)//é•¿åº¦
     {
         _data_len=data;
         _datatemp2[1] = data;
         rxstate = 2;
     }
-    else if (rxstate == 2 && _data_len > 0)//Êı¾İ
+    else if (rxstate == 2 && _data_len > 0)//æ•°æ®
     {
         _data_len--;
         _datatemp2[2 + _data_cnt++] = data;
         if (_data_len == 0)
             rxstate = 3;
     }
-    else if (rxstate == 3)//Ğ£Ñé
+    else if (rxstate == 3)//æ ¡éªŒ
     {
         
         rxstate = 4;
         _datatemp2[2 + _data_cnt++] = data;
     }
-    else if (rxstate == 4&& data == 0xFF)//Ö¡Î²
+    else if (rxstate == 4&& data == 0xFF)//å¸§å°¾
     {
         
         rxstate = 0;
@@ -118,14 +119,14 @@ void MY_TJC_GetOneByte(uint8_t data)
 }
 
 /**
-  * @brief ´®¿ÚÆÁÊı¾İ°ü½âÎö
+  * @brief ä¸²å£å±æ•°æ®åŒ…è§£æ
   * @Param 
   * @retval 
   **/
 
 static void MY_TJC_Data(uint8_t *data, uint8_t len)
 {
-		if(*(data + 1) == 0X02)   //¶æ»úµç´ÅÌú¿ØÖÆ
+		if(*(data + 1) == 0X02)   //èˆµæœºç”µç£é“æ§åˆ¶
 		{
 			switch (*(data + 2))
 			{
@@ -151,12 +152,12 @@ static void MY_TJC_Data(uint8_t *data, uint8_t len)
 				break;	
 				case 5:
 				{
-					GPIO_SetBits(GPIOD, GPIO_Pin_13);  //¿ª	
+					GPIO_SetBits(GPIOD, GPIO_Pin_13);  //å¼€	
 				}
 				break;	
 				case 6:
 				{
-					GPIO_ResetBits(GPIOD, GPIO_Pin_13);  //¹Ø
+					GPIO_ResetBits(GPIOD, GPIO_Pin_13);  //å…³
 				}
 				break;					
 			}		
@@ -164,14 +165,25 @@ static void MY_TJC_Data(uint8_t *data, uint8_t len)
 
 }
 
-void TJC_Send(void)//50msÖ´ĞĞÒ»´Î£¬ÓÃÀ´·¢ËÍÑ­»··¢ËÍµÄÏÔÊ¾Ïî
+void TJC_Send(void)//50msæ‰§è¡Œä¸€æ¬¡ï¼Œç”¨æ¥å‘é€å¾ªç¯å‘é€çš„æ˜¾ç¤ºé¡¹
 {
+	  u8 buf1[25];
 		static int TJC_cnt=0;
     TJC_cnt++;
 	      if(TJC_cnt%10==3)
     {
         Send_speed(x_cun,y_cun,z_cun,x_tar_cun,y_tar_cun,z_tar_cun);
     }
+		else if(TJC_cnt%10==5)
+		{
+			sprintf((char*)buf1, "t6.txt=\"%.4d\"", fc_bat.st_data.voltage_100);
+			u16 len1 = strlen((char*)buf1);
+
+			buf1[len1++] = 0xFF;
+			buf1[len1++] = 0xFF;
+			buf1[len1++] = 0xFF;
+			DrvUart1SendBuf(buf1, len1);
+		}
 
     if(TJC_cnt>=49999)
     {
@@ -182,7 +194,7 @@ void TJC_Send(void)//50msÖ´ĞĞÒ»´Î£¬ÓÃÀ´·¢ËÍÑ­»··¢ËÍµÄÏÔÊ¾Ïî
 }
 
 
-void Send_s_time(void)   //ÔËĞĞÊ±¼äÏÔÊ¾
+void Send_s_time(void)   //è¿è¡Œæ—¶é—´æ˜¾ç¤º
 {
     task_time_s += 0.5f;
 
