@@ -121,19 +121,27 @@ static inline void General_Velocity_Data_Handle()
 
 static inline void General_Distance_Data_Handle()
 {
+#if HEIGHT_REPLACE_ENABLE
 	static u8 laser_height_update_cnt;
 	if (laser_height_update_cnt != rosData.laser_height_update_cnt)
 	{
-		//
 		laser_height_update_cnt = rosData.laser_height_update_cnt;
-		//
 		ext_sens.gen_dis.st_data.direction = 0;
 		ext_sens.gen_dis.st_data.angle_100 = 270;
 		ext_sens.gen_dis.st_data.distance_cm = rosData.laser_height_cm;
 		dt.fun[0x34].WTS = 1;
-		//触发发送
+	}
+#else
+	static u8 of_alt_update_cnt;
+	if (of_alt_update_cnt != ano_of.alt_update_cnt)
+	{
+		of_alt_update_cnt = ano_of.alt_update_cnt;
+		ext_sens.gen_dis.st_data.direction = 0;
+		ext_sens.gen_dis.st_data.angle_100 = 270;
+		ext_sens.gen_dis.st_data.distance_cm = ano_of.of_alt_cm;
 		dt.fun[0x34].WTS = 1;
 	}
+#endif
 }
 
 void LX_FC_EXT_Sensor_Task(float dT_s) //1ms

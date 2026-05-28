@@ -12,37 +12,95 @@
 static void anoDTRaspDataFrameAnl(void);
 static void anoDTRaspSendCheck(void);
 int Con_flag=0;
+int my_fly_flag=0;
 
 int led_buzzer = 0;
 
 
 //接收数据缓冲
 static myTAnoPTv7Frame rxFrame;
-//发送数据缓冲
+//发送数据缓�?
 #define ANOPTV8TXBUFNUM	10
 static myTPTv7TxFrame txFrameBuf[ANOPTV8TXBUFNUM];
 static u8 txBufWAddr = 0;
 static u8 txBufRAddr = 0;
 
-ROS_DATA_ST rosData;//接受数据结构体
+ROS_DATA_ST rosData;//接受数据结构�?
 
+#define SERVO_PWM_GRAB          650
+#define SERVO_PWM_HOME          1900
+#define SERVO_RAMP_STEP         25
+#define SERVO_RAMP_PERIOD_MS    20
+
+static s16 servo_pwm_now = SERVO_PWM_HOME;
+static s16 servo_pwm_target = SERVO_PWM_HOME;
+static u8 servo_ramp_enable = 0;
+
+void ServoSetTargetSlow(s16 pwm)
+{
+    if(pwm < SERVO_PWM_GRAB)
+        pwm = SERVO_PWM_GRAB;
+    else if(pwm > SERVO_PWM_HOME)
+        pwm = SERVO_PWM_HOME;
+
+    servo_pwm_target = pwm;
+    servo_ramp_enable = 1;
+}
+
+void ServoRampTask1Ms(void)
+{
+    static u8 ramp_cnt_ms = 0;
+
+    if(servo_ramp_enable == 0)
+        return;
+
+    if(++ramp_cnt_ms < SERVO_RAMP_PERIOD_MS)
+        return;
+    ramp_cnt_ms = 0;
+
+    if(servo_pwm_now < servo_pwm_target)
+    {
+        servo_pwm_now += SERVO_RAMP_STEP;
+        if(servo_pwm_now > servo_pwm_target)
+            servo_pwm_now = servo_pwm_target;
+    }
+    else if(servo_pwm_now > servo_pwm_target)
+    {
+        servo_pwm_now -= SERVO_RAMP_STEP;
+        if(servo_pwm_now < servo_pwm_target)
+            servo_pwm_now = servo_pwm_target;
+    }
+    else
+    {
+        servo_ramp_enable = 0;
+        return;
+    }
+
+    TIM_SetCompare1(TIM4, servo_pwm_now);
+}
 void AnoDTRaspRunTask1Ms(void)
 {
     static u16 tmp_cnt[2];
+#if HEIGHT_REPLACE_ENABLE
     s16 of_height_cm;
-    //计5ms
+#endif
+    //�?ms
     tmp_cnt[0]++;
     tmp_cnt[0] %= 5;
     if (tmp_cnt[0] == 0)
     {
+#if HEIGHT_REPLACE_ENABLE
         if (ano_of.of_alt_cm > 32767u)
             of_height_cm = 32767;
         else
             of_height_cm = (s16)ano_of.of_alt_cm;
         AnoPTv7SendALT(of_height_cm);
+#else
+        AnoPTv7SendALT(fc_alt.st_data.add);
+#endif
     }
     anoDTRaspSendCheck();
-    //检查是否有数据需要发送
+    //check tx buffer
     anoDTRaspSendCheck();
 }
 
@@ -53,7 +111,7 @@ void AnoDTRaspRecvOneByte(u8 data)
     static u16 _data_cnt = 0;
     static u8 rxstate = 0;
 
-    //判断帧头是否满足匿名协议的0xAA
+    //判断帧头是否满足匿名协议�?xAA
     if (rxstate == 0 && data == 0xAA)
     {
         _recv_cnt = 0;
@@ -114,7 +172,7 @@ void AnoDTRaspRecvOneByte(u8 data)
 static void anoDTRaspDataFrameAnl(void)
 {
     u8 check_sum1 = 0, check_sum2 = 0;
-    //根据收到的数据计算校验字节1和2
+    //根据收到的数据计算校验字�?�?
     for (u16 i = 0; i < (rxFrame.frame.dataLen + 4); i++)
     {
         check_sum1 += rxFrame.rawBytes[i];
@@ -143,18 +201,17 @@ static void anoDTRaspDataFrameAnl(void)
 //					TIM_SetCompare1(TIM4, 980);
 //			}
 //			break;
-			
 			case 0x11:
       {
-				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    //舵机控制
-					TIM_SetCompare1(TIM4, 1260);  //下
+				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    // servo down/grab
+					ServoSetTargetSlow(SERVO_PWM_GRAB);
 				else
-					TIM_SetCompare1(TIM4, 500);   //上
+					ServoSetTargetSlow(SERVO_PWM_HOME);
       }
       break;
 			case 0x22:
       {
-				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    //蜂鸣器控制
+				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    //蜂鸣器控�?
 					led_buzzer = 1;
 				else
 					led_buzzer = 0;
@@ -163,7 +220,7 @@ static void anoDTRaspDataFrameAnl(void)
 			}
 			case 0x33:                                              
       {
-				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    //电磁铁控制
+				if((s8)*((s8*)(rxFrame.frame.dataBuf + 0)) == 1)    //电磁铁控�?
 										GPIO_SetBits(GPIOD, GPIO_Pin_13);  //开
 				else
 										GPIO_ResetBits(GPIOD, GPIO_Pin_13);
@@ -180,7 +237,7 @@ static void anoDTRaspDataFrameAnl(void)
 			
 			
 			
-        case 0x31://速度控制帧
+        case 0x31://速度控制�?
         {			
             rosData.acc[0] = (s16)*((s16*)(rxFrame.frame.dataBuf + 0));
             rosData.acc[1] = (s16)*((s16*)(rxFrame.frame.dataBuf + 2));
@@ -230,12 +287,12 @@ static void anoPTv7AddTxFrame(u8 linkType, myTAnoPTv7Frame *pFrame)
 //
 static void anoDTRaspSendCheck(void)
 {
-    //如果发送缓冲区有需要发送的数据，执行发送
+    //如果发送缓冲区有需要发送的数据，执行发�?
     for(u8 i=0; i<ANOPTV8TXBUFNUM; i++)
     {
         if(txFrameBuf[txBufRAddr].cmd._isUsed == 2)
         {
-            //数据写入完毕，调用发送
+            //数据写入完毕，调用发�?
             AnoPTv7DrvSend(txFrameBuf[txBufRAddr].cmd._linkType, txFrameBuf[txBufRAddr].data.rawBytes, txFrameBuf[txBufRAddr].data.frame.dataLen+6);
             txFrameBuf[txBufRAddr].cmd._isUsed = 0;
         }
@@ -359,7 +416,7 @@ void AnoPTv7SendIMU(s16 accx,s16 accy,s16 accz,s16 gyr_x,s16 gyr_y,s16 gyr_z,s16
     anoPTv7AddTxFrame(LinkType_ToRasp, &txFrame);
 }
 
-//发送用户数据
+//发送用户数�?
 void AnoPTv7SendUserData(u8 d1,u8 d2,u8 d3,s16 d4,s16 d5,s16 d6)
 {
     myTAnoPTv7Frame txFrame;
@@ -391,7 +448,7 @@ void AnoPTv7SendUserData(u8 d1,u8 d2,u8 d3,s16 d4,s16 d5,s16 d6)
     txFrame.rawBytes[txFrame.frame.dataLen+5] = sc2;
     anoPTv7AddTxFrame(LinkType_ToRasp, &txFrame);
 }
-//发送航点数据
+//发送航点数�?
 void AnoPTv7SendRouteData(u8 d1,u8 d2)
 {
     myTAnoPTv7Frame txFrame;
@@ -413,7 +470,7 @@ void AnoPTv7SendRouteData(u8 d1,u8 d2)
     txFrame.rawBytes[txFrame.frame.dataLen+5] = sc2;
     anoPTv7AddTxFrame(LinkType_ToRasp, &txFrame);
 }
-//发送罗盘数据
+//发送罗盘数�?
 void AnoPTv7SendMAG(s16 mag_x,s16 mag_y,s16 mag_z,s16 tmp)
 {
     myTAnoPTv7Frame txFrame;
@@ -445,7 +502,7 @@ void AnoPTv7SendMAG(s16 mag_x,s16 mag_y,s16 mag_z,s16 tmp)
     anoPTv7AddTxFrame(LinkType_ToRasp, &txFrame);
 }
 
-//发送高度数据
+//发送高度数�?
 void AnoPTv7SendALT(s16 alt)
 {
     myTAnoPTv7Frame txFrame;
