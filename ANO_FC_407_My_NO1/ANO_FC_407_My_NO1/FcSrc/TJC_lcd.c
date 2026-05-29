@@ -128,53 +128,53 @@ void MY_TJC_GetOneByte(uint8_t data)
 
 static void MY_TJC_Data(uint8_t *data, uint8_t len)
 {
-        if (len < 4)
-        {
-            return;
-        }
-        if (data[0] != 0xAA || data[len - 1] != 0xFF)
-        {
-            return;
-        }
+    if (len < 4)
+    {
+        return;
+    }
+    if (data[0] != 0xAA || data[len - 1] != 0xFF)
+    {
+        return;
+    }
 
-        if(data[1] == 0X02)
+    if(data[1] == 0X02)
+    {
+        switch (data[2])
         {
-            switch (data[2])
+            case 1:
             {
-                case 1:
-                {
-                    tjc_led_override = 1;
-                    WS2812_SetColor(100, 55, 0);
-                }
-                break;
-                case 2:
-                {
-                    tjc_led_override = 1;
-                    WS2812_Off();
-                }
-                break;
-                case 3:
-                {
-                    ServoSetTargetSlow(1900);
-                }
-                break;
-                case 4:
-                {
-                    ServoSetTargetSlow(650);
-                }
-                break;
-                case 5:
-                {
-                    GPIO_SetBits(GPIOD, GPIO_Pin_13);
-                }
-                break;
-                case 6:
-                {
-                    GPIO_ResetBits(GPIOD, GPIO_Pin_13);
-                }
-                break;
+                tjc_led_override = 1;
+                WS2812_SetColor(100, 55, 0);
             }
+            break;
+            case 2:
+            {
+                tjc_led_override = 1;
+                WS2812_Off();
+            }
+            break;
+            case 3:
+            {
+                ServoSetTargetSlow(1900);
+            }
+            break;
+            case 4:
+            {
+                ServoSetTargetSlow(650);
+            }
+            break;
+            case 5:
+            {
+                GPIO_SetBits(GPIOD, GPIO_Pin_13);
+            }
+            break;
+            case 6:
+            {
+                GPIO_ResetBits(GPIOD, GPIO_Pin_13);
+            }
+            break;
         }
+    }
 }
 void TJC_Send(void)//50ms执行一次，用来发送循环发送的显示�?
 {
