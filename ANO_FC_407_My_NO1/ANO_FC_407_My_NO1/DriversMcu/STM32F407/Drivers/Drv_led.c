@@ -297,5 +297,3 @@ void WS2812_Off(void)
     WS2812_SetColor(0, 0, 0);
 }
 /******************* (C) COPYRIGHT 2016 ANO TECH *****END OF FILE************/
-
-

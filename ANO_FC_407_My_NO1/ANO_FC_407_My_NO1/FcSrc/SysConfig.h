@@ -38,5 +38,14 @@ typedef s16 vec2_s16[2];
 //#define GPS_USE_RTK
 #define GPS_USE_UBLOX_M8
 
+// Height link modes:
+// 0: original optical-flow height link
+// 1: upper-computer laser height replaces optical-flow height
+#define HEIGHT_LINK_ORIGINAL           0
+#define HEIGHT_LINK_RASP_LASER_TO_IMU  1
+#define HEIGHT_LINK_MODE               HEIGHT_LINK_ORIGINAL
+
+#define HEIGHT_REPLACE_ENABLE          (HEIGHT_LINK_MODE == HEIGHT_LINK_RASP_LASER_TO_IMU)
+
 //=========================================
 #endif

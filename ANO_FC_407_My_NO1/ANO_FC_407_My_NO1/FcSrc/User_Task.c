@@ -10,6 +10,7 @@
 #include "ANO_LX.h"
 int takeoff_if=0;   //是否要起飞的重要标志位
 extern s16 m_speed_z;
+extern int my_fly_flag;
 
 u8 time_yes = 0;
 
@@ -65,13 +66,13 @@ void UserTask_OneKeyCmd(void)
                 break;
                 case 1:
                 {
+                        my_fly_flag=1;
                         mission_step += LX_Change_Mode(2);        
                 }
                 break;
                 case 2:
                 {
                     //解锁
-									if(m_speed_z>10)
                     mission_step += FC_Unlock();
                     
                 }

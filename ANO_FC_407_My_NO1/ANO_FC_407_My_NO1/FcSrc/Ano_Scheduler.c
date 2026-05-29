@@ -25,7 +25,8 @@ static void Loop_1000Hz(void) //1ms执行一次
 {
 	//////////////////////////////////////////////////////////////////////
 
-	//////////////////////////////////////////////////////////////////////
+	    ServoRampTask1Ms();
+//////////////////////////////////////////////////////////////////////
 }
 
 static void Loop_500Hz(void) //2ms执行一次
@@ -46,8 +47,10 @@ static void Loop_2Hz(void) //500ms执行一次
 {
 	//////////////////////////////////////////////////////////////////////
 	
-	//if(time_yes)
-	//Send_s_time();
+	if(time_yes)
+	{
+		Send_s_time();
+	}
 
 
 	//////////////////////////////////////////////////////////////////////
@@ -69,39 +72,34 @@ static void Loop_20Hz(void) //50ms执行一次
 
 static void Loop_1Hz(void) //1000ms执行一次
 {
-	
-		if(led_buzzer)
-	{
-		
-		if(state)
-	{
-	  GPIO_SetBits(GPIOD, GPIO_Pin_15);
-		state = 0;
-		if(!tjc_led_override)
-		{
-			WS2812_SetColor(0, 0,0);   // 红
-		}
-	}
-	else{
-	  GPIO_ResetBits(GPIOD, GPIO_Pin_15);//低电平关
-		state = 1;
-		if(!tjc_led_override)
-		{
-			WS2812_SetColor(255,0,0);   // 红
-		}
-	}
+    if(led_buzzer)
+    {
+        if(state)
+        {
+            state = 0;
+            if(!tjc_led_override)
+            {
+                WS2812_SetColor(0, 0, 0);
+            }
+        }
+        else
+        {
+            state = 1;
+            if(!tjc_led_override)
+            {
+                WS2812_SetColor(255, 0, 0);
+            }
+        }
+    }
+    else
+    {
+        state = 1;
+        if(!tjc_led_override)
+        {
+            WS2812_Off();
+        }
+    }
 }
-else 
-{
-	if(!tjc_led_override)
-	{
-		WS2812_SetColor(0, 0,0);   // 红
-	}
-	 GPIO_ResetBits(GPIOD, GPIO_Pin_15); //蜂鸣器
-}
-
-}
-
 //////////////////////////////////////////////////////////////////////
 //调度器初始化
 //////////////////////////////////////////////////////////////////////

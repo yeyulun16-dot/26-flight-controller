@@ -51,6 +51,8 @@ extern ROS_DATA_ST rosData;
 
 void AnoDTRaspRunTask1Ms(void);
 void AnoDTRaspRecvOneByte(u8 data);
+void ServoSetTargetSlow(s16 pwm);
+void ServoRampTask1Ms(void);
 
 void AnoPTv7SendALT(s16 alt);
 void AnoPTv7SendVEL(s16 vel_x, s16 vel_y, s16 vel_z);

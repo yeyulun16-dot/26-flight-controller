@@ -137,49 +137,45 @@ static void MY_TJC_Data(uint8_t *data, uint8_t len)
             return;
         }
 
-        // 舵机/电磁�?LED 控制命令：命令字节为 data[2]
-        u8 cmd = data[2];
-        if (cmd >= 1 && cmd <= 6)
+        if(data[1] == 0X02)
         {
-            switch (cmd)
-			{
-				case 1:
-				{
+            switch (data[2])
+            {
+                case 1:
+                {
                     tjc_led_override = 1;
                     WS2812_SetColor(100, 55, 0);
-				}
-				break;
-				case 2:
-				{
+                }
+                break;
+                case 2:
+                {
                     tjc_led_override = 1;
                     WS2812_Off();
-				}
-				break;
-				case 3:
-				{
-                    TIM_SetCompare1(TIM4, 1260);
-				}
-				break;
-				case 4:
-				{
-					TIM_SetCompare1(TIM4, 1700);
-				}
-				break;	
-				case 5:
-				{
-					GPIO_SetBits(GPIOD, GPIO_Pin_13);  //开	
-				}
-				break;	
-				case 6:
-				{
-					GPIO_ResetBits(GPIOD, GPIO_Pin_13);  //�?
-				}
-				break;					
-			}		
-		}
-
+                }
+                break;
+                case 3:
+                {
+                    ServoSetTargetSlow(1900);
+                }
+                break;
+                case 4:
+                {
+                    ServoSetTargetSlow(650);
+                }
+                break;
+                case 5:
+                {
+                    GPIO_SetBits(GPIOD, GPIO_Pin_13);
+                }
+                break;
+                case 6:
+                {
+                    GPIO_ResetBits(GPIOD, GPIO_Pin_13);
+                }
+                break;
+            }
+        }
 }
-
 void TJC_Send(void)//50ms执行一次，用来发送循环发送的显示�?
 {
 	  u8 buf1[25];
@@ -237,6 +233,3 @@ void Send_TJC_Speed(s16 x,s16 y,s16 z,s16 tar_x,s16 tar_y, s16 tar_z)
 	      y_tar_cun = tar_y;
 	      z_tar_cun = tar_z;
 }
-
-
-
