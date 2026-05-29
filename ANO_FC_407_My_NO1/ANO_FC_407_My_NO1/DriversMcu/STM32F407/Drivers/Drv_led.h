@@ -47,7 +47,7 @@ void GPIO_PD13_Set(u8 state);
 
 void GPIO_PD15_Set(u8 state);
 
-#define WS2812_LED_NUM    1
+#define WS2812_LED_NUM    2
 
 void WS2812_Init(void);
 void WS2812_Reset(void);

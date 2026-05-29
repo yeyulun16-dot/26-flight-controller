@@ -5,10 +5,12 @@
 #include "AnoDTRasp.h"
 #include "ANO_LX.h"
 #include "Drv_Adc.h"
+#include "Drv_led.h"
 #include <stdio.h>
 #include "User_Task.h"
 
 extern int takeoff_if;
+u8 tjc_led_override = 0;
 s16 x_cun=0,y_cun=0,z_cun=0,x_tar_cun=0,y_tar_cun=0,z_tar_cun=0;
 
 float task_time_s = 0;
@@ -68,7 +70,7 @@ void Send_speed(s16 x,s16 y,s16 z,s16 tar_x,s16 tar_y, s16 tar_z)
 
 
 /**
-  * @brief 串口屏接收一帧
+  * @brief 串口屏接收一�?
   * @Param 
   * @retval 
   **/
@@ -126,23 +128,36 @@ void MY_TJC_GetOneByte(uint8_t data)
 
 static void MY_TJC_Data(uint8_t *data, uint8_t len)
 {
-		if(*(data + 1) == 0X02)   //舵机电磁铁控制
-		{
-			switch (*(data + 2))
+        if (len < 4)
+        {
+            return;
+        }
+        if (data[0] != 0xAA || data[len - 1] != 0xFF)
+        {
+            return;
+        }
+
+        // 舵机/电磁�?LED 控制命令：命令字节为 data[2]
+        u8 cmd = data[2];
+        if (cmd >= 1 && cmd <= 6)
+        {
+            switch (cmd)
 			{
 				case 1:
 				{
-					TIM_SetCompare1(TIM4, 500);
+                    tjc_led_override = 1;
+                    WS2812_SetColor(100, 55, 0);
 				}
 				break;
 				case 2:
 				{
-					TIM_SetCompare1(TIM4, 850);
+                    tjc_led_override = 1;
+                    WS2812_Off();
 				}
 				break;
 				case 3:
 				{
-					TIM_SetCompare1(TIM4, 1260);
+                    TIM_SetCompare1(TIM4, 1260);
 				}
 				break;
 				case 4:
@@ -157,7 +172,7 @@ static void MY_TJC_Data(uint8_t *data, uint8_t len)
 				break;	
 				case 6:
 				{
-					GPIO_ResetBits(GPIOD, GPIO_Pin_13);  //关
+					GPIO_ResetBits(GPIOD, GPIO_Pin_13);  //�?
 				}
 				break;					
 			}		
@@ -165,7 +180,7 @@ static void MY_TJC_Data(uint8_t *data, uint8_t len)
 
 }
 
-void TJC_Send(void)//50ms执行一次，用来发送循环发送的显示项
+void TJC_Send(void)//50ms执行一次，用来发送循环发送的显示�?
 {
 	  u8 buf1[25];
 		static int TJC_cnt=0;
@@ -222,5 +237,6 @@ void Send_TJC_Speed(s16 x,s16 y,s16 z,s16 tar_x,s16 tar_y, s16 tar_z)
 	      y_tar_cun = tar_y;
 	      z_tar_cun = tar_z;
 }
+
 
 

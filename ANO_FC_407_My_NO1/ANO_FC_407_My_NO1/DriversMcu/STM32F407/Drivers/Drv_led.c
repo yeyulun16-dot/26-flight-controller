@@ -1,8 +1,8 @@
 /******************** (C) COPYRIGHT 2017 ANO Tech ********************************
- * 浣滆€�    锛氬尶鍚嶇鍒�
+ * 浣滆€??    锛氬尶鍚嶇鍒??
  * 瀹樼綉    锛歸ww.anotc.com
  * 娣樺疂    锛歛notc.taobao.com
- * 鎶€鏈疩缇� 锛�190169595
+ * 鎶€鏈疩缇?? 锛??190169595
  * 鎻忚堪    锛歀ED椹卞姩
 **********************************************************************************/
 #include "Drv_led.h"
@@ -118,7 +118,7 @@ void LED_On_Off(uint16_t leds)
 	}
 }
 
-//LED鐨�1ms椹卞姩锛屽湪1ms瀹氭椂涓柇閲岃皟鐢ㄣ€�
+//LED鐨??1ms椹卞姩锛屽湪1ms瀹氭椂涓柇閲岃皟鐢ㄣ€??
 _led_st led;
 void LED_1ms_DRV() //
 {
@@ -157,60 +157,111 @@ void LED_1ms_DRV() //
 #define WS2812_PORT        GPIOD
 #define WS2812_PIN         GPIO_Pin_14
 
-#define WS2812_H()         GPIO_SetBits(WS2812_PORT, WS2812_PIN)
-#define WS2812_L()         GPIO_ResetBits(WS2812_PORT, WS2812_PIN)
+#define WS2812_H()         (WS2812_PORT->BSRRL = WS2812_PIN)
+#define WS2812_L()         (WS2812_PORT->BSRRH = WS2812_PIN)
 
-// =====================================================
-// 下面这些延时要根据你的主频微调
-// 你是F407，常见主频168MHz，这套一般能先点亮
-// 如果不亮/颜色乱，就微调这几个数
-// =====================================================
+#define DEMCR              (*(volatile uint32_t *)0xE000EDFC)
+#define DWT_CTRL_REG       (*(volatile uint32_t *)0xE0001000)
+#define DWT_CYCCNT_REG     (*(volatile uint32_t *)0xE0001004)
 
-// 发送“0”：高电平短，低电平长
-static void WS2812_SendBit0(void)
+#define DEMCR_TRCENA       (1UL << 24)
+#define DWT_CYCCNTENA      (1UL << 0)
+
+static uint32_t ws2812_t0h_cycles;
+static uint32_t ws2812_t1h_cycles;
+static uint32_t ws2812_bit_cycles;
+
+static uint32_t WS2812_NS_ToCycles(uint32_t ns)
 {
-    WS2812_H();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();
-
-    WS2812_L();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();
+    return (uint32_t)(((uint64_t)SystemCoreClock * ns) / 1000000000ULL);
 }
 
-// 发送“1”：高电平长，低电平短
-static void WS2812_SendBit1(void)
+static void WS2812_CycleCounterInit(void)
 {
-    WS2812_H();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();__nop();__nop();
-
-    WS2812_L();
-    __nop();__nop();__nop();__nop();__nop();__nop();__nop();__nop();
-    __nop();__nop();__nop();__nop();
+    DEMCR |= DEMCR_TRCENA;
+    DWT_CYCCNT_REG = 0;
+    DWT_CTRL_REG |= DWT_CYCCNTENA;
 }
 
-// 复位：低电平保持 >280us
 void WS2812_Reset(void)
 {
-    u16 i;
+    volatile uint32_t i;
 
     WS2812_L();
 
-    // 粗略延时，确保 >280us
-    for(i = 0; i < 6000; i++)
+    for (i = 0; i < 100000; i++)
     {
         __nop();
     }
 }
 
+static void WS2812_SendBit(uint8_t bit)
+{
+    uint32_t start;
+
+    start = DWT_CYCCNT_REG;
+
+    WS2812_H();
+
+    if (bit)
+    {
+        while ((DWT_CYCCNT_REG - start) < ws2812_t1h_cycles)
+        {
+            __nop();
+        }
+    }
+    else
+    {
+        while ((DWT_CYCCNT_REG - start) < ws2812_t0h_cycles)
+        {
+            __nop();
+        }
+    }
+
+    WS2812_L();
+
+    while ((DWT_CYCCNT_REG - start) < ws2812_bit_cycles)
+    {
+        __nop();
+    }
+}
+
+void WS2812_SendByte(u8 byte)
+{
+    u8 i;
+
+    for (i = 0; i < 8; i++)
+    {
+        if (byte & 0x80)
+        {
+            WS2812_SendBit(1);
+        }
+        else
+        {
+            WS2812_SendBit(0);
+        }
+
+        byte <<= 1;
+    }
+}
+
+void WS2812_Send24Bits(u8 green, u8 red, u8 blue)
+{
+    WS2812_SendByte(green);
+    WS2812_SendByte(red);
+    WS2812_SendByte(blue);
+}
+
 void WS2812_Init(void)
 {
     GPIO_InitTypeDef GPIO_InitStructure;
+
+    SystemCoreClockUpdate();
+    WS2812_CycleCounterInit();
+
+    ws2812_t0h_cycles = WS2812_NS_ToCycles(350);
+    ws2812_t1h_cycles = WS2812_NS_ToCycles(700);
+    ws2812_bit_cycles = WS2812_NS_ToCycles(1250);
 
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOD, ENABLE);
 
@@ -221,52 +272,30 @@ void WS2812_Init(void)
     GPIO_InitStructure.GPIO_PuPd  = GPIO_PuPd_NOPULL;
     GPIO_Init(WS2812_PORT, &GPIO_InitStructure);
 
+    WS2812_L();
     WS2812_Reset();
 }
 
-// 发1个字节，高位先发
-void WS2812_SendByte(u8 byte)
+void WS2812_SetColor(u8 r, u8 g, u8 b)
 {
     u8 i;
 
-    for(i = 0; i < 8; i++)
-    {
-        if(byte & 0x80)
-        {
-            WS2812_SendBit1();
-        }
-        else
-        {
-            WS2812_SendBit0();
-        }
-
-        byte <<= 1;
-    }
-}
-
-// 发24bit：注意这个型号是 GRB 顺序
-void WS2812_Send24Bits(u8 green, u8 red, u8 blue)
-{
-    WS2812_SendByte(green);
-    WS2812_SendByte(red);
-    WS2812_SendByte(blue);
-}
-
-// 设置单个LED颜色
-void WS2812_SetColor(u8 r, u8 g, u8 b)
-{
     __disable_irq();
 
-    WS2812_Send24Bits(g, r, b);
-
-    __enable_irq();
+    for (i = 0; i < WS2812_LED_NUM; i++)
+    {
+        WS2812_Send24Bits(g, r, b);
+    }
 
     WS2812_Reset();
+
+    __enable_irq();
 }
 
-// 熄灭
 void WS2812_Off(void)
 {
     WS2812_SetColor(0, 0, 0);
 }
 /******************* (C) COPYRIGHT 2016 ANO TECH *****END OF FILE************/
+
+

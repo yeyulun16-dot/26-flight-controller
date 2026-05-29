@@ -77,17 +77,26 @@ static void Loop_1Hz(void) //1000ms÷¥––“ª¥Œ
 	{
 	  GPIO_SetBits(GPIOD, GPIO_Pin_15);
 		state = 0;
-		WS2812_SetColor(0, 0,0);   // ∫Ï
+		if(!tjc_led_override)
+		{
+			WS2812_SetColor(0, 0,0);   // ∫Ï
+		}
 	}
 	else{
 	  GPIO_ResetBits(GPIOD, GPIO_Pin_15);//µÕµÁ∆Ωπÿ
 		state = 1;
-		WS2812_SetColor(255,0,0);   // ∫Ï
+		if(!tjc_led_override)
+		{
+			WS2812_SetColor(255,0,0);   // ∫Ï
+		}
 	}
 }
 else 
 {
-	WS2812_SetColor(0, 0,0);   // ∫Ï
+	if(!tjc_led_override)
+	{
+		WS2812_SetColor(0, 0,0);   // ∫Ï
+	}
 	 GPIO_ResetBits(GPIOD, GPIO_Pin_15); //∑‰√˘∆˜
 }
 
